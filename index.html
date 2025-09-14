@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>Untitled</title>
+  <link rel="stylesheet" href="./style.css">
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>সামরিক শক্তি বিশ্লেষণ: ইরান, বাংলাদেশ, তুরস্ক, পাকিস্তান</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Slate Gray & Muted Teal -->
+    <!-- Application Structure Plan: The application uses a top-level tabbed navigation to switch between the four countries (Iran, Bangladesh, Turkey, Pakistan). This allows for direct and easy comparison. Within each country's view, there are three sub-sections for Army, Navy, and Air Force, which can be toggled. This hierarchical dashboard approach was chosen because it organizes a vast amount of complex data into a manageable and intuitive user flow. Users can first get a high-level visual comparison from the main chart, then select a country, and finally drill down into a specific military branch without being overwhelmed. This structure promotes exploration and targeted information retrieval. -->
+    <!-- Visualization & Content Choices: 
+        1. Report Info: Overall military comparison (Personnel, Budget, Aircraft, Naval Assets). Goal: High-level comparative overview. Viz/Presentation Method: Bar Chart. Interaction: Tooltips on hover provide exact numbers. Justification: A bar chart is the most effective way to visually compare quantitative data across multiple entities, providing an instant understanding of relative strengths. Library: Chart.js (Canvas).
+        2. Report Info: Detailed inventory of weapons by model, quantity, and features for each military branch. Goal: Provide in-depth, organized information. Viz/Presentation Method: Structured HTML content blocks styled as cards/tables. Interaction: Toggling visibility of branch-specific data sections and a new "Analysis" button for an AI-generated summary. Justification: This organizes dense textual and numerical data into clean, readable sections. The toggle interaction prevents information overload. The new Gemini-powered analysis button adds a creative, dynamic, and educational layer of content, making the data more understandable in a strategic context. Library: Vanilla JS, Tailwind CSS, and Gemini API.
+        3. CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .tab-active {
+            border-color: #0d9488;
+            color: #0d9488;
+            background-color: #f0f4f8;
+            border-bottom-width: 2px;
+        }
+        .tab {
+            border-color: transparent;
+            border-bottom-width: 2px;
+        }
+        .weapon-card {
+            background-color: #ffffff;
+            border-left: 4px solid #475569;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .weapon-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .chart-container {
+            position: relative; 
+            width: 100%; 
+            max-width: 900px; 
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-5xl font-bold text-slate-700">সামরিক শক্তি তুলনামূলক বিশ্লেষণ</h1>
+            <p class="text-slate-500 mt-2 text-lg"> ইরান, বাংলাদেশ, তুরস্ক এবং পাকিস্তানের সর্বশেষ সামরিক সক্ষমতার বিবরণ</p>
+        </header>
+
+        <section id="comparison-chart" class="mb-12 bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-2xl font-bold text-slate-700 mb-4 text-center">এক নজরে চারটি দেশের শক্তি</h2>
+            <p class="text-center text-slate-600 mb-6">এই চার্টটি সক্রিয় সৈন্য, প্রতিরক্ষা বাজেট, মোট বিমান এবং নৌ-সম্পদের উপর ভিত্তি করে দেশগুলির একটি উচ্চ-স্তরের তুলনা প্রদান করে। এটি তাদের সামরিক শক্তির একটি সামগ্রিক চিত্র তুলে ধরে।</p>
+            <div class="chart-container">
+                <canvas id="militaryPowerChart"></canvas>
+            </div>
+        </section>
+
+        <main class="bg-white p-4 sm:p-6 rounded-lg shadow-lg">
+            <div class="border-b border-slate-300 mb-6">
+                <nav class="flex flex-wrap -mb-px" id="country-tabs">
+                    <button data-country="iran" class="country-tab text-lg font-semibold p-4 border-b-2 tab-active">🇮🇷 ইরান</button>
+                    <button data-country="bangladesh" class="country-tab text-lg font-semibold p-4 border-b-2 tab">🇧🇩 বাংলাদেশ</button>
+                    <button data-country="turkey" class="country-tab text-lg font-semibold p-4 border-b-2 tab">🇹🇷 তুরস্ক</button>
+                    <button data-country="pakistan" class="country-tab text-lg font-semibold p-4 border-b-2 tab">🇵🇰 পাকিস্তান</button>
+                </nav>
+            </div>
+
+            <div id="content-container">
+            </div>
+        </main>
+        
+        <footer class="text-center mt-8 text-slate-500 text-sm">
+            <p><strong>দাবিত্যাগ:</strong> এখানে প্রদর্শিত সমস্ত তথ্য পাবলিক ডোমেইনে উপলব্ধ তথ্যের উপর ভিত্তি করে তৈরি। এটি শুধুমাত্র শিক্ষামূলক এবং তথ্যমূলক উদ্দেশ্যে প্রদান করা হয়েছে। প্রকৃত সংখ্যা ভিন্ন হতে পারে।</p>
+            <p>&copy; 2025 তুলনামূলক সামরিক বিশ্লেষণ</p>
+        </footer>
+    </div>
+    
+    <div id="modal-container" class="modal">
+        <div class="modal-content relative">
+            <span class="close-button" id="close-modal">&times;</span>
+            <h3 class="text-xl font-bold text-slate-700 mb-4">সামরিক বিশ্লেষণ</h3>
+            <div id="analysis-content">
+                <div class="flex justify-center items-center h-48">
+                    <div class="loader"></div>
+                </div>
+            </div>
+            <p class="text-sm text-slate-500 mt-4">এই বিশ্লেষণটি একটি এআই মডেল দ্বারা তৈরি, এবং এটি শুধুমাত্র তথ্যমূলক উদ্দেশ্যে প্রদান করা হয়েছে।</p>
+        </div>
+    </div>
+
+    <script>
+        const militaryData = {
+            iran: {
+                summary: { activePersonnel: 610000, budget: 9.95, aircraft: 541, navy: 101 },
+                army: [{ category: "প্রধান যুদ্ধ ট্যাংক (Main Battle Tanks)", items: [{ model: "Karrar", quantity: "~800+", feature: "ইরানের নিজস্ব প্রযুক্তিতে তৈরি, T-90 এর উপর ভিত্তি করে নির্মিত।" },{ model: "Zulfiqar (1, 2, 3)", quantity: "~250", feature: "ইরানের দেশীয় নকশা, বিভিন্ন সংস্করণে উন্নত।" },{ model: "T-72 (S/M1)", quantity: "~540", feature: "সোভিয়েত আমলের ট্যাংক, আধুনিকায়ন করা হয়েছে।" },{ model: "Chieftain Mk-3/Mk-5", quantity: "~100", feature: "ব্রিটিশ ট্যাংক, স্থানীয়ভাবে আপগ্রেড করা।" }]},{ category: "সাঁজোয়া যান (Armored Vehicles)", items: [{ model: "BMP-1/BMP-2", quantity: "~600", feature: "পদাতিক বাহিনীর জন্য সোভিয়েত সাঁজোয়া যান।" },{ model: "Boraq", quantity: "~140", feature: "ইরানের নিজস্ব তৈরি APC, BMP-1 এর উপর ভিত্তি করে নির্মিত।" }]},{ category: "আর্টিলারি (Artillery)", items: [{ model: "Raad-2", quantity: "100+", feature: "স্ব-চালিত ১৫৫মিমি হাউইটজার, M109 এর ইরানি সংস্করণ।" },{ model: "M109A1", quantity: "~150", feature: "আমেরিকান স্ব-চালিত ১৫৫মিমি হাউইটজার।" },{ model: "Fajr-5", quantity: "অজানা", feature: "৩৩৩মিমি মাল্টিপল লঞ্চ রকেট সিস্টেম (MLRS)।" },{ model: "BM-21 Grad", quantity: "~100", feature: "১২২মিমি MLRS, ব্যাপক ব্যবহৃত।" }]},{ category: "এন্টি-ট্যাংক মিসাইল (Anti-Tank Missiles)", items: [{ model: "Toophan/Toophan-2", quantity: "অজানা", feature: "আমেরিকান TOW মিসাইলের ইরানি সংস্করণ।" },{ model: "Dehlavieh", quantity: "অজানা", feature: "রাশিয়ান Kornet মিসাইলের ইরানি কপি।" }] }],
+                navy: [{ category: "সাবমেরিন (Submarines)", items: [{ model: "Kilo-class", quantity: "3", feature: "রাশিয়ান ডিজেল-ইলেকট্রিক অ্যাটাক সাবমেরিন।" },{ model: "Fateh-class", quantity: "1", feature: "ইরানের নিজস্ব প্রযুক্তিতে তৈরি সেমি-হেভি সাবমেরিন।" },{ model: "Ghadir-class", quantity: "~21", feature: "ক্ষুদ্র সাবমেরিন, অগভীর পানিতে অপারেশনের জন্য।" }]},{ category: "ফ্রিগেট ও কর্ভেট (Frigates & Corvettes)", items: [{ model: "Moudge-class Frigate", quantity: "4", feature: "ইরানের নিজস্ব প্রযুক্তিতে তৈরি হালকা ফ্রিগেট।" },{ model: "Bayandor-class Corvette", quantity: "2", feature: "মার্কিন নির্মিত কর্ভেট, আধুনিকায়ন করা হয়েছে।" }]},{ category: "প্যাট্রোল বোট (Patrol Boats)", items: [{ model: "Sina-class", quantity: "4", feature: "দ্রুতগামী মিসাইল বোট।" },{ model: "Hendijan-class", quantity: "~10", feature: "সহায়ক এবং লজিস্টিক জাহাজ।" }] }],
+                air_force: [{ category: "যুদ্ধবিমান (Fighter Aircraft)", items: [{ model: "F-14 Tomcat", quantity: "~41", feature: "আমেরিকান চতুর্থ প্রজন্মের বিমান, ইরানে এখনো সক্রিয়।" },{ model: "MiG-29 Fulcrum", quantity: "~24", feature: "রাশিয়ান আকাশ প্রতিরক্ষা ফাইটার।" },{ model: "F-4 Phantom II", quantity: "~63", feature: "আমেরিকান ফাইটার-বোম্বার, বিভিন্ন সংস্করণে।" },{ model: "F-5E/F Tiger II (Saeqeh/Kowsar)", quantity: "~50+", feature: "আমেরিকান ডিজাইন, ইরানে উন্নত ও নির্মিত।" },{ model: "Su-24 Fencer", quantity: "~23", feature: "সোভিয়েত আমলের অ্যাটাক এয়ারক্রাফট।" }]},{ category: "ড্রোন (UAVs)", items: [{ model: "Shahed-129", quantity: "অজানা", feature: "যুদ্ধ এবং নজরদারির জন্য ব্যবহৃত দূরপাল্লার ড্রোন।" },{ model: "Mohajer-6", quantity: "অজানা", feature: "বহুমুখী ড্রোন, মিসাইল বহনে সক্ষম।" }] }]
+            },
+            bangladesh: {
+                summary: { activePersonnel: 163000, budget: 3.8, aircraft: 213, navy: 110 },
+                army: [{ category: "প্রধান যুদ্ধ ট্যাংক (Main Battle Tanks)", items: [{ model: "Type 59G(BD) Durjoy", quantity: "174", feature: "চীনের Type 59 ট্যাংকের আধুনিকায়িত সংস্করণ।" },{ model: "MBT-2000", quantity: "44", feature: "চীন-পাকিস্তান যৌথভাবে নির্মিত উন্নত ট্যাংক।" },{ model: "Type 69", quantity: "~50", feature: "চীনা ট্যাংক, পুরনো মডেল।" }]},{ category: "সাঁজোয়া যান (Armored Vehicles)", items: [{ model: "BTR-80", quantity: "~330", feature: "রাশিয়ান APC, পদাতিক বাহিনীর প্রধান বাহন।" },{ model: "Otokar Cobra", quantity: "~100+", feature: "তুরস্কের তৈরি হালকা সাঁজোয়া যান।" }]},{ category: "আর্টিলারি (Artillery)", items: [{ model: "Nora B-52", quantity: "36", feature: "সার্বিয়ান ১৫৫মিমি স্ব-চালিত হাউইটজার।" },{ model: "Type 59-1", quantity: "~180+", feature: "১৩০মিমি towed আর্টিলারি গান।" },{ model: "WS-22", quantity: "অজানা", feature: "১২০মিমি মাল্টিপল লঞ্চ রকেট সিস্টেম (MLRS)।" }]},{ category: "এন্টি-ট্যাংক মিসাইল (Anti-Tank Missiles)", items: [{ model: "Metis-M", quantity: "অজানা", feature: "রাশিয়ান ম্যান-পোর্টেবল এন্টি-ট্যাংক মিসাইল।" },{ model: "HJ-8", quantity: "অজানা", feature: "চীনা এন্টি-ট্যাংক গাইডেড মিসাইল।" }] }],
+                navy: [{ category: "সাবমেরিন (Submarines)", items: [{ model: "Type 035G Ming-class", quantity: "2 (BNS Nabajatra, BNS Joyjatra)", feature: "চীন থেকে সংগৃহীত কনভেনশনাল ডিজেল-ইলেকট্রিক সাবমেরিন।" }]},{ category: "ফ্রিগেট (Frigates)", items: [{ model: "BNS Bangabandhu", quantity: "1", feature: "দক্ষিণ কোরিয়ায় নির্মিত আধুনিক গাইডেড মিসাইল ফ্রিগেট।" },{ model: "Type 053H3-class", quantity: "2", feature: "চীন থেকে সংগৃহীত ফ্রিগেট।" },{ model: "Ulsan-class", quantity: "1 (BNS Osman)", feature: "দক্ষিণ কোরিয়ার ফ্রিগেট, বর্তমানে প্রশিক্ষণ জাহাজ।" }]},{ category: "কর্ভেট (Corvettes)", items: [{ model: "Castle-class", quantity: "4", feature: "ব্রিটিশ অফশোর প্যাট্রোল ভেসেল, কর্ভেট হিসেবে ব্যবহৃত।" },{ model: "Durjoy-class LPC", quantity: "4", feature: "চীনের সহায়তায় নির্মিতলার্জ প্যাট্রোল ক্র্যাফট।" }] }],
+                air_force: [{ category: "যুদ্ধবিমান (Fighter Aircraft)", items: [{ model: "MiG-29", quantity: "8", feature: "রাশিয়ান চতুর্থ প্রজন্মের মাল্টিরোল ফাইটার।" },{ model: "Chengdu F-7", quantity: "~36", feature: "চীনা MiG-21 এর উন্নত সংস্করণ।" }]},{ category: "পরিবহন বিমান (Transport Aircraft)", items: [{ model: "C-130B/E/J Hercules", quantity: "8", feature: "আমেরিকান ট্যাকটিক্যাল ট্রান্সপোর্ট এয়ারক্রাফট।" },{ model: "An-32", quantity: "3", feature: "সোভিয়েত আমলের পরিবহন বিমান।" }]},{ category: "প্রশিক্ষণ বিমান (Trainer Aircraft)", items: [{ model: "Yak-130", quantity: "14", feature: "রাশিয়ান অ্যাডভান্সড জেট ট্রেইনার, হালকা যুদ্ধবিমান হিসেবেও ব্যবহারযোগ্য।" },{ model: "K-8W Karakorum", quantity: "15", feature: "চীন-পাকিস্তান নির্মিত জেট ট্রেইনার।" }]},{ category: "হেলিকপ্টার (Helicopters)", items: [{ model: "Mi-17/171Sh", quantity: "~35", feature: "রাশিয়ান বহুমুখী পরিবহন ও অ্যাটাক হেলিকপ্টার।" },{ model: "Bell 212", quantity: "6", feature: "আমেরিকান ইউটিলিটি হেলিকপ্টার।" }] }]
+            },
+            turkey: {
+                summary: { activePersonnel: 355200, budget: 40, aircraft: 1065, navy: 154 },
+                army: [{ category: "প্রধান যুদ্ধ ট্যাংক (Main Battle Tanks)", items: [{ model: "Leopard 2A4", quantity: "316", feature: "জার্মান নির্মিত, বিশ্বের অন্যতম সেরা ট্যাংক।" },{ model: "M60T Sabra", quantity: "~170", feature: "আমেরিকান M60 ট্যাংকের ইসরায়েলি মডার্নাইজেশন।" },{ model: "M60A3 Patton", quantity: "~650", feature: "পুরনো আমেরিকান ট্যাংক, আপগ্রেড করা হয়েছে।" },{ model: "Altay (In development)", quantity: "প্রোটোটাইপ", feature: "তুরস্কের নিজস্ব প্রযুক্তিতে তৈরি পঞ্চম প্রজন্মের ট্যাংক।" }]},{ category: "সাঁজোয়া যান (Armored Vehicles)", items: [{ model: "FNSS ACV-15", quantity: "~2200+", feature: "তুরস্কের নিজস্ব প্রযুক্তিতে তৈরি APC/IFV।" },{ model: "Otokar Cobra/Cobra II", quantity: "~1200+", feature: "তুরস্কের তৈরি বহুমুখী সাঁজোয়া যান।" },{ model: "Kirpi", quantity: "~1700+", feature: "তুরস্কের মাইন-প্রতিরোধী অ্যাম্বুশ প্রোটেক্টেড (MRAP) যান।" }]},{ category: "আর্টিলারি (Artillery)", items: [{ model: "T-155 Fırtına", quantity: "~300+", feature: "তুরস্কের নিজস্ব প্রযুক্তিতে তৈরি ১৫৫মিমি স্ব-চালিত হাউইটজার।" },{ model: "T-122 Sakarya", quantity: "130+", feature: "তুরস্কের ১২২মিমি মাল্টিপল লঞ্চ রকেট সিস্টেম (MLRS)।" },{ model: "M270 MLRS", quantity: "12", feature: "আমেরিকান হেভি মাল্টিপল লঞ্চ রকেট সিস্টেম।" }] }],
+                navy: [{ category: "সাবমেরিন (Submarines)", items: [{ model: "Type 209 (Atılay/Preveze/Gür class)", quantity: "12", feature: "জার্মান প্রযুক্তির ডিজেল-ইলেকট্রিক সাবমেরিন।" },{ model: "Type 214 (Reis-class, under construction)", quantity: "1 (নির্মিত), 5 (নির্মাণাধীন)", feature: "এয়ার-ইন্ডিপেন্ডেন্ট প্রপালশন (AIP) সহ আধুনিক সাবমেরিন।" }]},{ category: "ফ্রিগেট (Frigates)", items: [{ model: "Gabya-class", quantity: "8", feature: "আমেরিকান অলিভার হ্যাজার্ড পেরি-ক্লাস ফ্রিগেটের আধুনিক সংস্করণ।" },{ model: "Barbaros-class", quantity: "4", feature: "জার্মান MEKO 200 ডিজাইনের ফ্রিগেট।" },{ model: "Istanbul-class", quantity: "1 (সক্রিয়), 3 (নির্মাণাধীন)", feature: "তুরস্কের নিজস্ব মিলগেম (MILGEM) প্রকল্পের ফ্রিগেট।" }]},{ category: "কর্ভেট (Corvettes)", items: [{ model: "Ada-class", quantity: "4", feature: "মিলগেম প্রকল্পের স্টিলথ প্রযুক্তির কর্ভেট।" }]},{ category: "অ্যাম্ফিবিয়াস অ্যাসল্ট শিপ (Amphibious Assault Ship)", items: [{ model: "TCG Anadolu", quantity: "1", feature: "তুরস্কের বৃহত্তম যুদ্ধজাহাজ, ড্রোন ক্যারিয়ার হিসেবে ব্যবহারযোগ্য।" }] }],
+                air_force: [{ category: "যুদ্ধবিমান (Fighter Aircraft)", items: [{ model: "F-16C/D Fighting Falcon", quantity: "~245", feature: "মার্কিন লাইসেন্সে তুরস্কে নির্মিত, বিমান বাহিনীর মেরুদণ্ড।" },{ model: "F-4E 2020 Terminator", quantity: "~48", feature: "F-4 ফ্যান্টমের ব্যাপক আপগ্রেডেড সংস্করণ।" }]},{ category: "ড্রোন (UAVs)", items: [{ model: "Bayraktar TB2", quantity: "140+", feature: "বিশ্বজুড়ে খ্যাতি পাওয়া তুরস্কের কমব্যাট ড্রোন।" },{ model: "TAI Anka", quantity: "30+", feature: "তুরস্কের নিজস্ব প্রযুক্তিতে তৈরি নজরদারি ও অ্যাটাক ড্রোন।" },{ model: "Bayraktar Akıncı", quantity: "20+", feature: "উন্নত প্রযুক্তির হাই-অলটিটিউড লং-এন্ডুরেন্স (HALE) কমব্যাট ড্রোন।" }]},{ category: "সহায়ক বিমান (Support Aircraft)", items: [{ model: "Boeing 737 AEW&C", quantity: "4", feature: "এয়ারবোর্ন আর্লি ওয়ার্নিং অ্যান্ড কন্ট্রোল সিস্টেম।" },{ model: "KC-135R Stratotanker", quantity: "7", feature: "এরিয়াল রিফুয়েলিং ট্যাংকার।" }] }]
+            },
+            pakistan: {
+                summary: { activePersonnel: 654000, budget: 7.6, aircraft: 1413, navy: 100 },
+                army: [{ category: "প্রধান যুদ্ধ ট্যাংক (Main Battle Tanks)", items: [{ model: "Al-Khalid (I/II)", quantity: "~400+", feature: "পাকিস্তান-চীন যৌথ প্রযুক্তিতে নির্মিত, পাকিস্তানের প্রধান ট্যাংক।" },{ model: "VT-4 (Haider)", quantity: "176+", feature: "চীন থেকে আমদানিকৃত আধুনিক ট্যাংক।" },{ model: "T-80UD", quantity: "315", feature: "ইউক্রেন থেকে সংগৃহীত শক্তিশালী ট্যাংক।" },{ model: "Al-Zarrar", quantity: "~500", feature: "Type 59 ট্যাংকের পাকিস্তানি আপগ্রেড সংস্করণ।" }]},{ category: "সাঁজোয়া যান (Armored Vehicles)", items: [{ model: "M113", quantity: "~2000+", feature: "ব্যাপকভাবে ব্যবহৃত আমেরিকান APC, বিভিন্ন সংস্করণে।" },{ model: "Talas/Viper", quantity: "অজানা", feature: "পাকিস্তানের নিজস্ব প্রযুক্তিতে তৈরি IFV।" }]},{ category: "আর্টিলারি (Artillery)", items: [{ model: "M109A5", quantity: "~200", feature: "১৫৫মিমি স্ব-চালিত আমেরিকান হাউইটজার।" },{ model: "SH-15", quantity: "52+", feature: "চীনা ট্রাক-মাউন্টেড ১৫৫মিমি হাউইটজার।" },{ model: "A-100", quantity: "36", feature: "৩০০মিমি মাল্টিপল লঞ্চ রকেট সিস্টেম (MLRS)।" }]},{ category: "ব্যালাস্টিক মিসাইল (Ballistic Missiles)", items: [{ model: "Shaheen-III", quantity: "অজানা", feature: "পারমাণবিক অস্ত্র বহনে সক্ষম, পাল্লা ২৭৫০ কিমি।" },{ model: "Ghauri", quantity: "অজানা", feature: "পারমাণবিক অস্ত্র বহনে সক্ষম, পাল্লা ১৫০০ কিমি।" }] }],
+                navy: [{ category: "সাবমেরিন (Submarines)", items: [{ model: "Agosta-90B/Khalid-class", quantity: "3", feature: "ফরাসি প্রযুক্তির AIP সিস্টেমযুক্ত সাবমেরিন।" },{ model: "Agosta-70", quantity: "2", feature: "পুরনো ফরাসি সাবমেরিন।" },{ model: "Hangor-class (Type 039A)", quantity: "8 (অর্ডারকৃত)", feature: "চীন থেকে সংগৃহীত AIP প্রযুক্তির আধুনিক সাবমেরিন।" }]},{ category: "ফ্রিগেট (Frigates)", items: [{ model: "Type 054A/P Tughril-class", quantity: "4", feature: "চীন থেকে সংগৃহীত অত্যন্ত আধুনিক স্টিলথ ফ্রিগেট।" },{ model: "Zulfiquar-class (F-22P)", quantity: "4", feature: "চীনের সহায়তায় নির্মিত ফ্রিগেট।" }]},{ category: "কর্ভেট (Corvettes)", items: [{ model: "Babur-class (MILGEM)", quantity: "4 (নির্মাণাধীন)", feature: "তুরস্কের সহায়তায় নির্মিতব্য আধুনিক কর্ভেট।" }]},{ category: "প্যাট্রোল বোট (Patrol Boats)", items: [{ model: "Azmat-class", quantity: "4", feature: "দ্রুতগামী মিসাইল ক্র্যাফট।" }] }],
+                air_force: [{ category: "যুদ্ধবিমান (Fighter Aircraft)", items: [{ model: "JF-17 Thunder (Block I/II/III)", quantity: "150+", feature: "পাকিস্তান-চীন যৌথভাবে নির্মিত, বিমান বাহিনীর মেরুদণ্ড।" },{ model: "F-16A/B/C/D Fighting Falcon", quantity: "~75", feature: "আমেরিকান মাল্টিরোল ফাইটার, অত্যন্ত কার্যকরী।" },{ model: "Chengdu J-10C Vigorous Dragon", quantity: "36", feature: "চীন থেকে সংগৃহীত ৪.৫ প্রজন্মের শক্তিশালী যুদ্ধবিমান।" },{ model: "Mirage III/5", quantity: "~140", feature: "ফরাসি ফাইটার, বিভিন্ন অ্যাটাক ও রিকন সংস্করণে আপগ্রেড করা।" }]},{ category: "সহায়ক বিমান (Support Aircraft)", items: [{ model: "Saab 2000 Erieye AEW&C", quantity: "7", feature: "সুইডিশ এয়ারবোর্ন আর্লি ওয়ার্নিং অ্যান্ড কন্ট্রোল সিস্টেম।" },{ model: "ZDK-03 Karakoram Eagle", quantity: "4", feature: "চীনা AEW&C সিস্টেম।" }]},{ category: "ড্রোন (UAVs)", items: [{ model: "Burraq", quantity: "অজানা", feature: "পাকিস্তানের নিজস্ব প্রযুক্তিতে তৈরি সশস্ত্র ড্রোন।" },{ model: "Wing Loong II", quantity: "অজানা", feature: "চীন থেকে আমদানিকৃত শক্তিশালী কমব্যাট ড্রোন।" }] }]
+            }
+        };
+
+        let currentCountry = 'iran';
+        const contentContainer = document.getElementById('content-container');
+        const countryTabs = document.querySelectorAll('.country-tab');
+        const modalContainer = document.getElementById('modal-container');
+        const analysisContent = document.getElementById('analysis-content');
+        const apiKey = "";
+        
+        async function callGeminiAPI(prompt) {
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                let retries = 3;
+                let delay = 1000;
+                let response;
+
+                while (retries > 0) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                        });
+                        if (response.status === 429) { // Rate limited
+                            retries--;
+                            if(retries === 0) break;
+                            await new Promise(res => setTimeout(res, delay));
+                            delay *= 2;
+                        } else {
+                            break;
+                        }
+                    } catch (error) {
+                        retries--;
+                        if(retries === 0) throw error; // re-throw the last error
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                    }
+                }
+                
+                if (!response || !response.ok) {
+                    throw new Error(`HTTP error! status: ${response ? response.status : 'No response'}`);
+                }
+
+                const result = await response.json();
+                return result?.candidates?.[0]?.content?.parts?.[0]?.text || "কোনো বিশ্লেষণ পাওয়া যায়নি।";
+
+            } catch (error) {
+                console.error('Error calling Gemini API:', error);
+                return `<p class="text-red-500">বিশ্লেষণ পেতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</p>`;
+            }
+        }
+
+        async function fetchAnalysis(country, category, model) {
+            modalContainer.style.display = 'flex';
+            analysisContent.innerHTML = `<div class="flex justify-center items-center h-48"><div class="loader"></div></div>`;
+            
+            const prompt = `Provide a detailed strategic analysis in the Bangla language for the military asset "${model}" which is a "${category}" and is used by the military of "${country}". Discuss its role, key features, and tactical significance.`;
+
+            const analysisText = await callGeminiAPI(prompt);
+            analysisContent.innerHTML = `<p class="text-slate-700 whitespace-pre-wrap">${analysisText}</p>`;
+        }
+
+        async function fetchBranchAnalysis(country, branch) {
+            modalContainer.style.display = 'flex';
+            analysisContent.innerHTML = `<div class="flex justify-center items-center h-48"><div class="loader"></div></div>`;
+            
+            const branchData = militaryData[country][branch];
+            if (!branchData) {
+                analysisContent.innerHTML = `<p class="text-red-500">এই শাখার জন্য কোনো ডেটা পাওয়া যায়নি।</p>`;
+                return;
+            }
+
+            let assetList = '';
+            branchData.forEach(category => {
+                assetList += `${category.category}:\n`;
+                category.items.forEach(item => {
+                    assetList += `  - ${item.model} (Quantity: ${item.quantity})\n`;
+                });
+                assetList += '\n';
+            });
+            
+            const prompt = `Based on the following list of assets for the ${country}'s ${branch.replace('_', ' ')}, provide a comprehensive strategic analysis in the Bangla language. Discuss the overall strengths, potential weaknesses, and the primary strategic role of this military branch for ${country}. Synthesize the information into a coherent analysis, do not just list the items back.\n\nAssets:\n${assetList}`;
+            
+            const analysisText = await callGeminiAPI(prompt);
+            analysisContent.innerHTML = `<p class="text-slate-700 whitespace-pre-wrap">${analysisText}</p>`;
+        }
+        
+        document.getElementById('close-modal').addEventListener('click', () => {
+            modalContainer.style.display = 'none';
+        });
+
+        window.onclick = function(event) {
+            if (event.target == modalContainer) {
+                modalContainer.style.display = "none";
+            }
+        }
+
+        function createWeaponCard(item, country, category) {
+            return `
+                <div class="weapon-card rounded-lg p-4 mb-4 shadow-md border-l-4 border-slate-500">
+                    <h4 class="font-bold text-lg text-teal-700">${item.model}</h4>
+                    <p class="text-slate-600"><span class="font-semibold">সংখ্যা:</span> ${item.quantity}</p>
+                    <p class="text-slate-500 text-sm mt-1 mb-2">${item.feature}</p>
+                    <button onclick="fetchAnalysis('${country}', '${category}', '${item.model}')" class="bg-slate-700 text-white text-sm px-4 py-2 rounded-full hover:bg-teal-700 transition-colors duration-300">বিশ্লেষণ ✨</button>
+                </div>
+            `;
+        }
+
+        function createCategorySection(categoryData, country) {
+            const itemsHtml = categoryData.items.map(item => createWeaponCard(item, country, categoryData.category)).join('');
+            return `
+                <div class="mb-8">
+                    <h3 class="text-xl font-semibold text-slate-800 border-b-2 border-teal-500 pb-2 mb-4">${categoryData.category}</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${itemsHtml}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderCountryData(country) {
+            const data = militaryData[country];
+            const countryIntro = {
+                iran: 'ইসলামিক রিপাবলিক অফ ইরান আর্মড ফোর্সেস মূলত দুটি প্রধান অংশে বিভক্ত: ইসলামিক রিপাবলিক অফ ইরান আর্মি এবং ইসলামিক রেভলুশনারি গার্ড কর্পস (IRGC)। তাদের সামরিক কৌশল মূলত অপ্রতিসম যুদ্ধ এবং দেশীয় অস্ত্রের উপর নির্ভরশীল।',
+                bangladesh: 'বাংলাদেশ সশস্ত্র বাহিনী দেশের সার্বভৌমত্ব রক্ষা এবং দুর্যোগ মোকাবেলায় গুরুত্বপূর্ণ ভূমিকা পালন করে। জাতিসংঘ শান্তিরক্ষা মিশনে অংশগ্রহণের জন্য এটি বিশ্বজুড়ে প্রশংসিত।',
+                turkey: 'তুরস্কের সশস্ত্র বাহিনী ন্যাটোর দ্বিতীয় বৃহত্তম সেনাবাহিনী। তাদের একটি শক্তিশালী দেশীয় প্রতিরক্ষা শিল্প রয়েছে যা উন্নত ড্রোন, যুদ্ধজাহাজ এবং সাঁজোয়া যান তৈরি করে।',
+                pakistan: 'পাকিস্তান সশস্ত্র বাহিনী বিশ্বের অন্যতম বৃহৎ এবং শক্তিশালী। তাদের পারমাণবিক সক্ষমতা এবং চীনের সাথে কৌশলগত অংশীদারিত্ব আঞ্চলিক শক্তিসাম্যে একটি গুরুত্বপূর্ণ ভূমিকা পালন করে।'
+            };
+
+            const branchTitles = {
+                army: '⚔️ সেনাবাহিনী',
+                navy: '⚓ নৌবাহিনী',
+                air_force: '✈️ বিমান বাহিনী'
+            };
+
+            const createBranchSection = (branchKey) => {
+                if (!data[branchKey]) return '';
+                return `
+                    <div>
+                        <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                            <h2 class="text-3xl font-bold text-slate-700">${branchTitles[branchKey]}</h2>
+                            <button onclick="fetchBranchAnalysis('${country}', '${branchKey}')" class="bg-teal-600 text-white text-sm px-4 py-2 rounded-full hover:bg-teal-700 transition-colors duration-300">শাখার সামগ্রিক বিশ্লেষণ ✨</button>
+                        </div>
+                        ${data[branchKey].map(cat => createCategorySection(cat, country)).join('')}
+                    </div>
+                `;
+            };
+            
+            const html = `
+                <div id="country-data" class="animate-fade-in">
+                    <p class="text-lg text-slate-700 mb-6">${countryIntro[country]}</p>
+                    <div class="space-y-10">
+                        ${createBranchSection('army')}
+                        ${createBranchSection('navy')}
+                        ${createBranchSection('air_force')}
+                    </div>
+                </div>
+            `;
+            contentContainer.innerHTML = html;
+        }
+
+        document.getElementById('country-tabs').addEventListener('click', (e) => {
+            if (e.target.classList.contains('country-tab')) {
+                const country = e.target.dataset.country;
+                if (country !== currentCountry) {
+                    currentCountry = country;
+                    countryTabs.forEach(tab => {
+                        tab.classList.remove('tab-active');
+                        tab.classList.add('tab');
+                    });
+                    e.target.classList.add('tab-active');
+                    e.target.classList.remove('tab');
+                    renderCountryData(currentCountry);
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCountryData(currentCountry);
+
+            const ctx = document.getElementById('militaryPowerChart').getContext('2d');
+            const chartData = {
+                labels: ['🇮🇷 ইরান', '🇧🇩 বাংলাদেশ', '🇹🇷 তুরস্ক', '🇵🇰 পাকিস্তান'],
+                datasets: [
+                    { label: 'সক্রিয় সৈন্য (হাজারে)', data: [militaryData.iran.summary.activePersonnel/1000, militaryData.bangladesh.summary.activePersonnel/1000, militaryData.turkey.summary.activePersonnel/1000, militaryData.pakistan.summary.activePersonnel/1000], backgroundColor: 'rgba(75, 192, 192, 0.6)', borderColor: 'rgba(75, 192, 192, 1)', borderWidth: 1 },
+                    { label: 'প্রতিরক্ষা বাজেট (বিলিয়ন USD)', data: [militaryData.iran.summary.budget, militaryData.bangladesh.summary.budget, militaryData.turkey.summary.budget, militaryData.pakistan.summary.budget], backgroundColor: 'rgba(255, 159, 64, 0.6)', borderColor: 'rgba(255, 159, 64, 1)', borderWidth: 1 },
+                    { label: 'মোট বিমান', data: [militaryData.iran.summary.aircraft, militaryData.bangladesh.summary.aircraft, militaryData.turkey.summary.aircraft, militaryData.pakistan.summary.aircraft], backgroundColor: 'rgba(153, 102, 255, 0.6)', borderColor: 'rgba(153, 102, 255, 1)', borderWidth: 1 },
+                    { label: 'নৌ-সম্পদ', data: [militaryData.iran.summary.navy, militaryData.bangladesh.summary.navy, militaryData.turkey.summary.navy, militaryData.pakistan.summary.navy], backgroundColor: 'rgba(54, 162, 235, 0.6)', borderColor: 'rgba(54, 162, 235, 1)', borderWidth: 1 }
+                ]
+            };
+
+            const militaryPowerChart = new Chart(ctx, {
+                type: 'bar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, ticks: { callback: function(value) { return value.toLocaleString('bn-BD'); } } } },
+                    plugins: {
+                        legend: { position: 'top' },
+                        title: { display: true, text: 'প্রধান সামরিক সূচকের তুলনা', font: { size: 18 } },
+                        tooltip: { callbacks: { label: function(context) { let label = context.dataset.label || ''; if (label) { label += ': '; } if (context.parsed.y !== null) { label += context.parsed.y.toLocaleString('bn-BD'); } return label; } } }
+                    }
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
+<!-- partial -->
+  <script  src="./script.js"></script>
+
+</body>
+</html>
